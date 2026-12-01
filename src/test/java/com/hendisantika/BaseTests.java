@@ -19,16 +19,17 @@ import org.testng.annotations.BeforeClass;
  */
 public class BaseTests {
     protected SearchPage searchPage;
-    private Browser browser;
+    private Playwright playwright;
 
     @BeforeClass
     public void setUp() {
-
-        //Open a browser (supports Chromium (Chrome, Edge), Firefox, and Webkit (Safari))
-        browser = Playwright
-                .create()
+        //Open a browser (supports Chromium (Chrome, Edge), Firefox, and Webkit (Safari));
+        //headless by default, use -Dheadless=false to watch it locally
+        playwright = Playwright.create();
+        boolean headless = Boolean.parseBoolean(System.getProperty("headless", "true"));
+        Browser browser = playwright
                 .chromium()
-                .launch(new BrowserType.LaunchOptions().setHeadless(true));
+                .launch(new BrowserType.LaunchOptions().setHeadless(headless));
 
         //A single browser tab
         Page page = browser.newPage();
@@ -36,8 +37,11 @@ public class BaseTests {
         searchPage = new SearchPage(page);
     }
 
-    @AfterClass
+    @AfterClass(alwaysRun = true)
     public void tearDown() {
-        browser.close();
+        //closing Playwright also closes every browser it launched and stops the driver process
+        if (playwright != null) {
+            playwright.close();
+        }
     }
 }

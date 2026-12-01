@@ -80,6 +80,7 @@
             <include>com/hendisantika/cucumber/QuickSearchRunner.java</include>
             <include>com/hendisantika/cucumber/QuickLookupRunner.java</include>
             <include>com/hendisantika/junit/SimplePlaywrightTest.java</include>
+            <include>com/hendisantika/SearchTests.java</include>
           </includes>
         </configuration>
       </plugin>
