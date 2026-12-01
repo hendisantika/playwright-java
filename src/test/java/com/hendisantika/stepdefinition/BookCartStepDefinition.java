@@ -1,5 +1,6 @@
 package com.hendisantika.stepdefinition;
 
+import com.hendisantika.support.BookCartConfig;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
@@ -12,7 +13,6 @@ import io.cucumber.java.en.When;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Objects;
 
 import static org.junit.Assert.assertTrue;
 
@@ -27,35 +27,14 @@ import static org.junit.Assert.assertTrue;
  * To change this template use File | Settings | File Templates.
  */
 public class BookCartStepDefinition {
-    /**
-     * The public BookCart demo (https://bookcart.azurewebsites.net/) has been decommissioned, so by default the
-     * scenarios run against an offline stand-in bundled in src/test/resources/bookcart/index.html.
-     * Override with -Dbookcart.url=&lt;url&gt; to run against a real BookCart instance.
-     */
-    private static final String BOOKCART_URL_PROPERTY = "bookcart.url";
-
     private Page page;
     private Playwright playwright;
-
-    private static String bookCartUrl() {
-        String url = System.getProperty(BOOKCART_URL_PROPERTY);
-        if (url != null && !url.isBlank()) {
-            return url;
-        }
-        try {
-            return Objects.requireNonNull(BookCartStepDefinition.class.getResource("/bookcart/index.html"),
-                    "Offline BookCart fixture not found on the test classpath").toURI().toString();
-        } catch (java.net.URISyntaxException e) {
-            throw new IllegalStateException(e);
-        }
-    }
 
     @Before
     public void before() {
         // create playwright and browser instances; run headed with -Dheadless=false
         playwright = Playwright.create();
-        boolean headless = Boolean.parseBoolean(System.getProperty("headless", "true"));
-        BrowserType.LaunchOptions launchOptions = new BrowserType.LaunchOptions().setHeadless(headless);
+        BrowserType.LaunchOptions launchOptions = new BrowserType.LaunchOptions().setHeadless(BookCartConfig.headless());
         page = playwright.chromium().launch(launchOptions).newPage();
     }
 
@@ -73,7 +52,7 @@ public class BookCartStepDefinition {
     @Given("user already logged in")
     public void userAlreadyLoggedIn() {
         //navigate to application
-        page.navigate(bookCartUrl());
+        page.navigate(BookCartConfig.url());
 
         //run the automation
         page.getByText("Login").click();
