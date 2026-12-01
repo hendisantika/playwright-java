@@ -8,6 +8,8 @@ import org.junit.Test;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+import static org.junit.Assume.assumeTrue;
+
 /**
  * Created by IntelliJ IDEA.
  * Project : playwright-java
@@ -19,51 +21,69 @@ import java.nio.file.Paths;
  * To change this template use File | Settings | File Templates.
  */
 public class UItoAPITest {
+    /**
+     * Jakmall credentials are read from the environment so they are never committed, e.g.
+     * {@code JAKMALL_EMAIL=you@example.com JAKMALL_PASSWORD=secret mvn test -Dtest=UItoAPITest}.
+     * The test is skipped when they are not set.
+     */
+    private static final String EMAIL_ENV = "JAKMALL_EMAIL";
+    private static final String PASSWORD_ENV = "JAKMALL_PASSWORD";
+
+    private static final Path ARTIFACTS_FOLDER = Paths.get("target");
+
+    private static String env(String name) {
+        String value = System.getenv(name);
+        assumeTrue(name + " environment variable is not set; skipping Jakmall test",
+                value != null && !value.isBlank());
+        return value;
+    }
+
     @Test
     public void runSimpleAPI() {
-        // create playwright and browser instances
-        Playwright playwright = Playwright.create();
-        BrowserType.LaunchOptions setHeadless = new BrowserType.LaunchOptions().setHeadless(false);
-        Browser browser = playwright.chromium().launch(setHeadless);
-        BrowserContext browserContext = browser.newContext();
-        Page page = browserContext.newPage();
+        String email = env(EMAIL_ENV);
+        String password = env(PASSWORD_ENV);
 
-        //navigate to application
-        page.navigate("https://www.jakmall.com/login");
+        // create playwright and browser instances; headless by default, use -Dheadless=false to watch locally
+        try (Playwright playwright = Playwright.create()) {
+            boolean headless = Boolean.parseBoolean(System.getProperty("headless", "true"));
+            Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(headless));
+            BrowserContext browserContext = browser.newContext();
+            Page page = browserContext.newPage();
 
-        //run the login automation
-        page.getByLabel("Email").fill("hendisantika@yahoo.co.id");
-        page.getByLabel("Password").fill("Naruto2023!");
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions()
-                .setName("Login")).last().click();
+            //navigate to application
+            page.navigate("https://www.jakmall.com/login");
 
-        APIResponse response = browserContext.request().get("https://www.jakmall.com/cart/header",
-                RequestOptions.create()
-                        .setHeader("x-requested-with", "XMLHttpRequest")
-        );
+            //run the login automation
+            page.getByLabel("Email").fill(email);
+            page.getByLabel("Password").fill(password);
+            page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions()
+                    .setName("Login")).last().click();
 
-        System.out.println("======================");
-        System.out.println(response.text());
-        System.out.println("Ada lho ...!");
-        System.out.println("======================");
+            APIResponse response = browserContext.request().get("https://www.jakmall.com/cart/header",
+                    RequestOptions.create()
+                            .setHeader("x-requested-with", "XMLHttpRequest")
+            );
 
-        //close browsers and playwright instances
-        Path screenshotPath = Paths.get("TEST CASE 3_" + System.currentTimeMillis() + ".jpg");
-        page.screenshot(new Page.ScreenshotOptions().setPath(screenshotPath));
+            System.out.println("======================");
+            System.out.println(response.text());
+            System.out.println("Ada lho ...!");
+            System.out.println("======================");
 
-// Start tracing before creating / navigating a page.
-        browserContext.tracing().start(new Tracing.StartOptions()
-                .setScreenshots(true)
-                .setSnapshots(true)
-                .setSources(true));
+            Path screenshotPath = ARTIFACTS_FOLDER.resolve("screenshots")
+                    .resolve("TEST CASE 3_" + System.currentTimeMillis() + ".jpg");
+            page.screenshot(new Page.ScreenshotOptions().setPath(screenshotPath));
 
-        page.navigate("https://playwright.dev");
+            // Start tracing before creating / navigating a page.
+            browserContext.tracing().start(new Tracing.StartOptions()
+                    .setScreenshots(true)
+                    .setSnapshots(true)
+                    .setSources(true));
 
-// Stop tracing and export it into a zip archive.
-        browserContext.tracing().stop(new Tracing.StopOptions()
-                .setPath(Paths.get("trace.zip")));
+            page.navigate("https://playwright.dev");
 
-        playwright.close();
-
+            // Stop tracing and export it into a zip archive.
+            browserContext.tracing().stop(new Tracing.StopOptions()
+                    .setPath(ARTIFACTS_FOLDER.resolve("trace.zip")));
+        }
     }
 }
