@@ -5,8 +5,8 @@
 ![Playwright](https://img.shields.io/badge/Playwright-1.65.1-2EAD33?logo=playwright)
 ![Cucumber](https://img.shields.io/badge/Cucumber-8.1.0-23D96C?logo=cucumber)
 
-Microsoft has a new open source web automation tool, Playwright. It recently released support for Java. Here are example
-tests that demonstrate how to use Playwright, including creating Page Objects and Cucumber (BDD) scenarios.
+[Playwright](https://playwright.dev/java/) is Microsoft's open source web automation tool, with official Java support.
+These example tests show how to use it with Page Objects (TestNG), plain JUnit 4 tests and Cucumber (BDD) scenarios.
 
 ## Tech Stack
 
@@ -16,7 +16,8 @@ tests that demonstrate how to use Playwright, including creating Page Objects an
 | Maven                    | 3.9+    |
 | Playwright for Java      | 1.65.1  |
 | Cucumber (JUnit 4 / Java)| 8.1.0   |
-| JUnit Jupiter / TestNG   | 6.1.3 / 7.12.0 |
+| JUnit 4 (via cucumber-junit) | 4.13.2 |
+| TestNG                   | 7.12.0  |
 | Jackson (Cucumber JSON)  | 2.23.0  |
 | maven-cucumber-reporting | 5.11.0  |
 
@@ -38,7 +39,7 @@ src
     │   ├── BaseTests.java / SearchTests.java   # Page Object tests (TestNG)
     │   ├── junit/SimplePlaywrightTest.java     # plain JUnit tests (login, add to cart, video recording)
     │   ├── junit/UItoAPITest.java              # UI login + API call against jakmall.com (needs credentials)
-    │   ├── cucumber/*Runner.java               # Cucumber runners
+    │   ├── cucumber/*Runner*.java              # Cucumber runners
     │   ├── stepdefinition/BookCartStepDefinition.java
     │   └── support/BookCartConfig.java         # shared BookCart URL / headless settings
     └── resources
@@ -47,7 +48,7 @@ src
         └── automationbookstore/index.html      # offline Automation Bookstore fixture
 ```
 
-## Things todo list
+## Getting Started
 
 1. Clone this repository: `git clone https://github.com/hendisantika/playwright-java.git`
 2. Navigate to the folder: `cd playwright-java`
@@ -132,9 +133,11 @@ JAKMALL_EMAIL=you@example.com JAKMALL_PASSWORD=secret mvn test -Dtest=UItoAPITes
 
 ## CI/CD
 
-GitHub Actions ([`.github/workflows/maven.yml`](.github/workflows/maven.yml)) builds the project with JDK 25 (Temurin) on
-every push and pull request to `main`. On push, it also submits the Maven dependency graph to GitHub to improve
-Dependabot alerts.
+GitHub Actions ([`.github/workflows/maven.yml`](.github/workflows/maven.yml)) runs `mvn -B package` with JDK 25 (Temurin)
+on every push and pull request to `main`. This compiles the project and runs the default test suite against the offline
+fixtures, and any failing test fails the workflow. CI stops at `package`, so the Cucumber HTML report, which is created
+in the `verify` phase, is only generated locally with `mvn clean verify`. On push, the workflow also submits the Maven
+dependency graph to GitHub to improve Dependabot alerts.
 
 ## Dependency Updates
 

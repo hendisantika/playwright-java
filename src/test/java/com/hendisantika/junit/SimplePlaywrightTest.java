@@ -5,7 +5,6 @@ import com.microsoft.playwright.*;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.RecordVideoSize;
 import org.junit.Test;
-import org.junit.jupiter.api.DisplayName;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -55,8 +54,8 @@ public class SimplePlaywrightTest {
                 .setPath(SCREENSHOTS_FOLDER.resolve(prefix + System.currentTimeMillis() + ".jpg")));
     }
 
+    // Test Case 1 - Tentang Login
     @Test
-    @DisplayName("Test Case 1 - Tentang Login")
     public void loginPositiveTest() {
         // create playwright and browser instances; closing Playwright closes every browser it launched
         try (Playwright playwright = Playwright.create()) {
@@ -76,8 +75,8 @@ public class SimplePlaywrightTest {
         }
     }
 
+    // Test Case 2 - Add to Book Cart
     @Test
-    @DisplayName("Test Case 2 - Add to Book Cart")
     public void add2BookCart() {
         try (Playwright playwright = Playwright.create()) {
             Page page = playwright.chromium().launch(launchOptions()).newPage();
@@ -98,8 +97,8 @@ public class SimplePlaywrightTest {
         }
     }
 
+    // Test Case 3 - Save Video Test
     @Test
-    @DisplayName("Test Case 3 - Save Video Test")
     public void saveVideoTest() throws IOException {
         Path originalVideoPath;
         try (Playwright playwright = Playwright.create()) {
