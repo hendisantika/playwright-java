@@ -109,6 +109,13 @@ mvn test -Dtest=SearchTests -Dbookstore.url=https://automationbookstore.dev/
 mvn test -Dbookcart.url=http://localhost:4200/
 ```
 
+> **Note:** `-Dbookcart.url` must point to a BookCart instance that is **already running**. `http://localhost:4200/`
+> is only an example (the Angular dev server's default port). To run BookCart locally, follow the
+> [BookCart README](https://github.com/AnkitSharma-007/BookCart): you need the .NET backend, the SQL Server
+> database created from `DBScript`, and the Angular frontend. You also need a user `yuji` / `Yuji2023!`. If nothing is
+> listening at that URL, the Cucumber runners and `SimplePlaywrightTest` fail with `net::ERR_CONNECTION_REFUSED`.
+> `SearchTests` is not affected.
+
 Environment variables:
 
 | Variable           | Used by       | Description                                                      |
