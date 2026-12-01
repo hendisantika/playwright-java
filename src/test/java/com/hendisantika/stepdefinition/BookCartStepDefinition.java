@@ -12,6 +12,7 @@ import io.cucumber.java.en.When;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Objects;
 
 import static org.junit.Assert.assertTrue;
 
@@ -26,30 +27,53 @@ import static org.junit.Assert.assertTrue;
  * To change this template use File | Settings | File Templates.
  */
 public class BookCartStepDefinition {
+    /**
+     * The public BookCart demo (https://bookcart.azurewebsites.net/) has been decommissioned, so by default the
+     * scenarios run against an offline stand-in bundled in src/test/resources/bookcart/index.html.
+     * Override with -Dbookcart.url=&lt;url&gt; to run against a real BookCart instance.
+     */
+    private static final String BOOKCART_URL_PROPERTY = "bookcart.url";
+
     private Page page;
     private Playwright playwright;
 
+    private static String bookCartUrl() {
+        String url = System.getProperty(BOOKCART_URL_PROPERTY);
+        if (url != null && !url.isBlank()) {
+            return url;
+        }
+        try {
+            return Objects.requireNonNull(BookCartStepDefinition.class.getResource("/bookcart/index.html"),
+                    "Offline BookCart fixture not found on the test classpath").toURI().toString();
+        } catch (java.net.URISyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @Before
     public void before() {
-        // create playwright and browser instances
+        // create playwright and browser instances; run headed with -Dheadless=false
         playwright = Playwright.create();
-        BrowserType.LaunchOptions setHeadless = new BrowserType.LaunchOptions().setHeadless(false);
-        page = playwright.chromium().launch(setHeadless).newPage();
+        boolean headless = Boolean.parseBoolean(System.getProperty("headless", "true"));
+        BrowserType.LaunchOptions launchOptions = new BrowserType.LaunchOptions().setHeadless(headless);
+        page = playwright.chromium().launch(launchOptions).newPage();
     }
 
     @After
     public void after() {
-        Path screenshotPath = Paths.get(System.currentTimeMillis() + ".jpg");
-        page.screenshot(new Page.ScreenshotOptions().setPath(screenshotPath));
-        //close browsers and playwright instances
-        page.close();
-        playwright.close();
+        try {
+            Path screenshotPath = Paths.get("target", "screenshots", System.currentTimeMillis() + ".jpg");
+            page.screenshot(new Page.ScreenshotOptions().setPath(screenshotPath));
+        } finally {
+            //close browsers and playwright instances
+            playwright.close();
+        }
     }
 
     @Given("user already logged in")
     public void userAlreadyLoggedIn() {
         //navigate to application
-        page.navigate("https://bookcart.azurewebsites.net/");
+        page.navigate(bookCartUrl());
 
         //run the automation
         page.getByText("Login").click();

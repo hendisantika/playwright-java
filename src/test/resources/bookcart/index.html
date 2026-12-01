@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<!--
+  Offline stand-in for the BookCart demo (https://github.com/AnkitSharma-007/BookCart).
+  The public demo at https://bookcart.azurewebsites.net/ has been decommissioned, so the
+  Cucumber scenarios run against this page by default. It reproduces only the parts of the
+  UI the step definitions interact with: Login -> search with autocomplete -> book cards.
+  Point the tests at a real BookCart instance with -Dbookcart.url=<url>.
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>BookCart</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; }
+        nav { display: flex; gap: 1rem; align-items: center; padding: .5rem 1rem; background: #3f51b5; color: #fff; }
+        nav button { margin-left: auto; }
+        main { padding: 1rem; }
+        [role=listbox] { list-style: none; margin: 0; padding: 0; border: 1px solid #ccc; max-width: 20rem; }
+        [role=option] { padding: .25rem .5rem; cursor: pointer; }
+        #results { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+        app-book-card { display: block; border: 1px solid #ddd; padding: .5rem; width: 10rem; }
+    </style>
+</head>
+<body>
+<nav>
+    <span>Book Cart</span>
+    <input id="search" type="search" placeholder="Search books or authors" aria-label="Search" autocomplete="off">
+    <button id="nav-login" type="button">Login</button>
+</nav>
+<main id="main"></main>
+<ul id="suggestions" role="listbox" hidden></ul>
+<script>
+    const BOOKS = [
+        {title: "HP1", author: "JKR"},
+        {title: "HP2", author: "JKR"},
+        {title: "HP3", author: "JKR"},
+        {title: "HP4", author: "JKR"},
+        {title: "The Hookup", author: "Kristen Callihan"},
+        {title: "The Martian", author: "Andy Weir"},
+        {title: "Rot & Ruin", author: "Jonathan Maberry"},
+        {title: "Harry Potter and the Chamber of Secrets", author: "JKR"}
+    ];
+    const USERS = {yuji: "Yuji2023!"};
+
+    const main = document.getElementById("main");
+    const search = document.getElementById("search");
+    const suggestions = document.getElementById("suggestions");
+    const navLogin = document.getElementById("nav-login");
+
+    function renderBooks(books) {
+        main.innerHTML = '<div id="results"></div>';
+        const results = document.getElementById("results");
+        books.forEach(b => {
+            const card = document.createElement("app-book-card");
+            card.innerHTML = '<img alt="Book cover image" width="80" height="120">' +
+                '<div><a href="#"><strong></strong></a></div><p></p>' +
+                '<button type="button">Add to Cart</button>';
+            card.querySelector("strong").textContent = b.title;
+            card.querySelector("p").textContent = b.author;
+            card.querySelector("button").addEventListener("click", () => toast("One Item added to cart"));
+            results.appendChild(card);
+        });
+    }
+
+    function toast(message) {
+        const el = document.createElement("div");
+        el.setAttribute("role", "status");
+        el.textContent = message;
+        main.appendChild(el);
+    }
+
+    function renderLogin() {
+        // The form is created on demand so the "Login" nav link is the only "Login" text on the page
+        // until it is clicked, mirroring the original app.
+        main.innerHTML =
+            '<form id="login-form"><h2>Login</h2>' +
+            '<label for="username">Username</label> <input id="username" required><br>' +
+            '<label for="password">Password</label> <input id="password" type="password" required><br>' +
+            '<button type="submit">Login</button><p id="login-error" role="alert"></p></form>';
+        document.getElementById("login-form").addEventListener("submit", e => {
+            e.preventDefault();
+            const user = document.getElementById("username").value;
+            const pass = document.getElementById("password").value;
+            if (USERS[user] === pass) {
+                navLogin.textContent = user;
+                renderBooks(BOOKS);
+            } else {
+                document.getElementById("login-error").textContent = "Username or Password is incorrect.";
+            }
+        });
+    }
+
+    navLogin.addEventListener("click", () => {
+        if (navLogin.textContent === "Login") renderLogin();
+    });
+
+    search.addEventListener("input", () => {
+        const q = search.value.trim().toLowerCase();
+        suggestions.innerHTML = "";
+        const matches = q ? BOOKS.filter(b =>
+            b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)) : [];
+        matches.forEach(b => {
+            const li = document.createElement("li");
+            li.setAttribute("role", "option");
+            li.textContent = b.title;
+            li.addEventListener("click", () => {
+                search.value = b.title;
+                suggestions.hidden = true;
+                renderBooks(BOOKS.filter(x => x.title === b.title));
+            });
+            suggestions.appendChild(li);
+        });
+        suggestions.hidden = matches.length === 0;
+    });
+
+    renderBooks(BOOKS);
+</script>
+</body>
+</html>
