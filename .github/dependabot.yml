@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # Maven dependencies (Playwright, Cucumber, JUnit, TestNG, Jackson, plugins)
+  # Maven dependencies (Playwright, Cucumber, TestNG, Jackson, plugins)
   - package-ecosystem: maven
     directory: "/"
     schedule:
@@ -21,9 +21,6 @@ updates:
       jackson:
         patterns:
           - "com.fasterxml.jackson*"
-      junit:
-        patterns:
-          - "org.junit*"
       maven-plugins:
         patterns:
           - "org.apache.maven.plugins:*"

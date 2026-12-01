@@ -143,5 +143,5 @@ dependency graph to GitHub to improve Dependabot alerts.
 
 [Dependabot](.github/dependabot.yml) checks for updates every day at 05:00 (Asia/Jakarta) for:
 
-- **Maven**: grouped by `cucumber`, `jackson`, `junit` and `maven-plugins`, labelled `dependencies` + `java`.
+- **Maven**: grouped by `cucumber`, `jackson` and `maven-plugins`, labelled `dependencies` + `java`.
 - **GitHub Actions**: all actions grouped into a single PR, labelled `dependencies` + `github_actions`.
