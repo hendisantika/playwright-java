@@ -35,11 +35,16 @@ src
 │   └── SearchPage.java         # Page Object
 └── test
     ├── java/com/hendisantika
-    │   ├── BaseTests.java / SearchTests.java   # Page Object tests
-    │   ├── junit/SimplePlaywrightTest.java     # plain JUnit test
+    │   ├── BaseTests.java / SearchTests.java   # Page Object tests (TestNG)
+    │   ├── junit/SimplePlaywrightTest.java     # plain JUnit tests (login, add to cart, video recording)
+    │   ├── junit/UItoAPITest.java              # UI login + API call against jakmall.com (needs credentials)
     │   ├── cucumber/*Runner.java               # Cucumber runners
-    │   └── stepdefinition/BookCartStepDefinition.java
-    └── resources/features/*.feature            # Gherkin scenarios
+    │   ├── stepdefinition/BookCartStepDefinition.java
+    │   └── support/BookCartConfig.java         # shared BookCart URL / headless settings
+    └── resources
+        ├── features/*.feature                  # Gherkin scenarios
+        ├── bookcart/index.html                 # offline BookCart fixture
+        └── automationbookstore/index.html      # offline Automation Bookstore fixture
 ```
 
 ## Things todo list
@@ -52,8 +57,71 @@ src
     - Cucumber JSON: `target/cucumber-result/json/`
     - Cucumber HTML report: `target/cucumber-report-html/`
     - Surefire reports: `target/surefire-reports/`
+    - Screenshots: `target/screenshots/`
+    - Recorded videos: `target/videos/`
 
-> Only `QuickSearchRunner` and `QuickLookupRunner` are run by `maven-surefire-plugin` (see `pom.xml`).
+`maven-surefire-plugin` (see `pom.xml`) runs the following tests by default, and a failing test fails the build:
+
+| Test                                      | Framework | Target (default)                 |
+|-------------------------------------------|-----------|----------------------------------|
+| `QuickSearchRunner`, `QuickLookupRunner`  | Cucumber  | offline BookCart fixture         |
+| `SimplePlaywrightTest`                    | JUnit 4   | offline BookCart fixture         |
+| `SearchTests`                             | TestNG    | offline Automation Bookstore fixture |
+
+The other tests can be run explicitly, e.g. `mvn test -Dtest=QuickLookupRunner2` or `mvn test -Dtest=UItoAPITest`.
+
+## Offline Test Fixtures
+
+The demo sites these tests were written for are third-party and can change or disappear. The public BookCart demo
+(`https://bookcart.azurewebsites.net/`) has already been decommissioned. So by default the tests run against small
+local pages that copy only the parts of each site the tests use. Tests and CI therefore need no access to those sites:
+
+- [`bookcart/index.html`](src/test/resources/bookcart/index.html) stands in for
+  [BookCart](https://github.com/AnkitSharma-007/BookCart). It provides the *Login* form (user `yuji` / `Yuji2023!`), the
+  *Search books or authors* autocomplete, `app-book-card` results and *Add to Cart* with the
+  "One Item added to cart" message.
+- [`automationbookstore/index.html`](src/test/resources/automationbookstore/index.html) stands in for
+  [Automation Bookstore](https://automationbookstore.dev/). It has the same 8 books, the `#searchBar` input and the
+  jQuery Mobile filter behaviour: matching ignores case and checks the item text, and items that don't match get
+  `ui-screen-hidden`.
+
+Because the fixtures only copy what the tests use, a passing run shows the test code works. It does not show the real
+site still behaves that way. To check that, point the tests at the live site with the properties below.
+
+## Test Configuration
+
+System properties (pass with `-D`):
+
+| Property        | Default                        | Used by                                   | Description                                    |
+|-----------------|--------------------------------|-------------------------------------------|------------------------------------------------|
+| `headless`      | `true`                         | all browser tests                         | `false` opens a visible browser window          |
+| `bookcart.url`  | offline BookCart fixture       | Cucumber runners, `SimplePlaywrightTest`  | URL of a real BookCart instance                 |
+| `bookstore.url` | offline Bookstore fixture      | `SearchTests`                             | e.g. `https://automationbookstore.dev/`         |
+
+```shell
+# watch the tests run in a visible browser
+mvn test -Dheadless=false
+
+# run SearchTests against the live Automation Bookstore site
+mvn test -Dtest=SearchTests -Dbookstore.url=https://automationbookstore.dev/
+
+# run the BookCart tests against your own BookCart instance
+mvn test -Dbookcart.url=http://localhost:4200/
+```
+
+Environment variables:
+
+| Variable           | Used by       | Description                                                      |
+|--------------------|---------------|------------------------------------------------------------------|
+| `JAKMALL_EMAIL`    | `UItoAPITest` | Jakmall account email                                            |
+| `JAKMALL_PASSWORD` | `UItoAPITest` | Jakmall account password                                         |
+
+`UItoAPITest` logs in to the real jakmall.com and is not part of the default suite. If these variables are not set,
+it is skipped instead of failing. Never commit real credentials.
+
+```shell
+JAKMALL_EMAIL=you@example.com JAKMALL_PASSWORD=secret mvn test -Dtest=UItoAPITest
+```
 
 ## CI/CD
 
