@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!--
+  Offline stand-in for the Automation Bookstore demo (https://automationbookstore.dev/).
+  SearchTests run against this page by default so CI does not depend on a live third-party site.
+  It mirrors what SearchPage relies on: the same 8 books, the #searchBar input, and the
+  jQuery Mobile "filterable" behaviour (case-insensitive match against each list item's text;
+  non-matching items get the "ui-screen-hidden" class, which is removed again when they match).
+  Run against the live site with -Dbookstore.url=https://automationbookstore.dev/
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Automation Bookstore Demo</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; }
+        header { padding: .5rem 1rem; background: #333; color: #fff; }
+        main { padding: 1rem; }
+        #searchBar { width: 100%; max-width: 30rem; padding: .4rem; }
+        #productList { list-style: none; padding: 0; }
+        #productList li { border-bottom: 1px solid #ddd; padding: .5rem 0; }
+        #productList h2 { font-size: 1rem; margin: 0; }
+        #productList p { margin: .2rem 0; color: #555; }
+        .ui-screen-hidden { display: none; }
+    </style>
+</head>
+<body>
+<header><h1>Automation Bookstore</h1></header>
+<main>
+    <form class="ui-filterable" onsubmit="return false">
+        <input id="searchBar" data-type="search" placeholder="Filter books.." aria-label="Filter books">
+    </form>
+    <ul id="productList"></ul>
+</main>
+<script>
+    const products = [
+        {id: "1", name: "Test Automation in the Real World", author: "Greg Paskal", price: 9.99},
+        {id: "2", name: "Experiences of Test Automation", author: "Dorothy Graham and Mark Fewster", price: 44.09},
+        {id: "3", name: "Agile Testing", author: "Lisa Crispin and Janet Gregory", price: 49.07},
+        {id: "4", name: "How Google Tests Software", author: "James A. Whittaker, Jason Arbon, Jeff Carollo", price: 31.67},
+        {id: "5", name: "Java For Testers", author: "Alan Richardson", price: 29.99},
+        {id: "6", name: "Advanced Selenium in Java", author: "Paul Watson", price: 29.99},
+        {id: "7", name: "The Cucumber for Java Book", author: "Seb Rose", price: 34.99},
+        {id: "8", name: "BDD in Action", author: "John Ferguson Smart", price: 40.31}
+    ];
+
+    const list = document.getElementById("productList");
+    products.forEach(product => {
+        const li = document.createElement("li");
+        li.id = "pid" + product.id;
+        const link = document.createElement("a");
+        link.href = "#";
+        [["h2", "_title", product.name], ["p", "_author", product.author], ["p", "_price", "$" + product.price]]
+            .forEach(([tag, suffix, text]) => {
+                const el = document.createElement(tag);
+                el.id = "pid" + product.id + suffix;
+                el.textContent = text;
+                link.appendChild(el);
+            });
+        li.appendChild(link);
+        list.appendChild(li);
+    });
+
+    document.getElementById("searchBar").addEventListener("input", event => {
+        const query = event.target.value.toLowerCase();
+        list.querySelectorAll("li").forEach(li => {
+            const matches = li.textContent.toLowerCase().includes(query);
+            li.classList.toggle("ui-screen-hidden", !matches);
+        });
+    });
+</script>
+</body>
+</html>
